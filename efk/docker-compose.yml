@@ -1,0 +1,10 @@
+services:
+   elasticsearch:
+ 	image: docker.elastic.co/elasticsearch/elasticsearch:7.17.0
+ 	environment:
+   	- discovery.type=single-node
+   kibana:
+ 	image: docker.elastic.co/kibana/kibana:7.17.0
+ 	environment:
+   	# Lỗi: gọi tên service là elasticsearch nhưng port mặc định là 9200, trong khi config lại để port 9300 (port transport)
+   	- ELASTICSEARCH_HOSTS=http://elasticsearch:9200

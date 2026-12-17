@@ -1,0 +1,32 @@
+<configuration>
+    <!-- 1. Appender gốc gửi TCP tới Logstash -->
+    <appender name="LOGSTASH" class="net.logstash.logback.appender.LogstashTcpSocketAppender">
+        <destination>logstash:5000</destination>
+        <encoder class="net.logstash.logback.encoder.LogstashEncoder">
+            <customFields>{"app_name":"storex-service"}</customFields>
+        </encoder>
+    </appender>
+
+    <!-- 2. Bọc qua AsyncAppender để đẩy log vào hàng đợi trên RAM -->
+    <appender name="ASYNC_LOGSTASH" class="ch.qos.logback.classic.AsyncAppender">
+        <!-- Trỏ tới appender thực thi việc gửi TCP -->
+        <appender-ref ref="LOGSTASH" />
+
+        <!-- Kích thước hàng đợi (mặc định 256 quá nhỏ cho 10.000 log/s) -->
+        <queueSize>8192</queueSize>
+
+        <!-- Ngưỡng bắt đầu loại bỏ log mức TRACE/DEBUG/INFO khi hàng đợi đầy (0 = không bao giờ block luồng chính, thà drop log còn hơn treo app) -->
+        <discardingThreshold>1638</discardingThreshold>
+
+        <!-- Không block luồng ứng dụng khi queue đầy 100% -->
+        <neverBlock>true</neverBlock>
+
+        <!-- Tắt lấy callerData (tên class, số dòng) để tăng tốc độ đẩy vào queue -->
+        <includeCallerData>false</includeCallerData>
+    </appender>
+
+    <!-- 3. Gắn ASYNC_LOGSTASH vào root logger (tuyệt đối không gắn trực tiếp LOGSTASH nữa) -->
+    <root level="INFO">
+        <appender-ref ref="ASYNC_LOGSTASH" />
+    </root>
+</configuration>
